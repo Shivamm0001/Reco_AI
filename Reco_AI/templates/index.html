@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>RecoAI — Smart Product Discovery</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&display=swap" rel="stylesheet" />
+<!-- YOUR CSS FILE -->
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+  <div class="cursor-glow"></div> 
+
+<!-- BACKGROUND VIDEO -->
+<div class="bg-video">
+  <video autoplay muted loop playsinline>
+    <source src="{{ url_for('static', filename='loop.mp4') }}" type="video/mp4">
+  </video>
+</div>
+
+<!-- dark overlay (important for readability) -->
+<div class="bg-overlay"></div>
+<div class="particles"></div>
+
+<!-- NAV -->
+<nav>
+  <div class="logo">Reco<span>AI</span></div>
+  <div class="nav-links">
+    <button class="nav-btn active" onclick="showPage('home', this)">Home</button>
+    <button class="nav-btn" onclick="showPage('shop', this)">Shop</button>
+    <button class="nav-btn" onclick="showPage('for-you', this)">For You</button>
+    <button class="nav-btn" onclick="showPage('how', this)">User Log</button>
+    <button class="cart-btn" onclick="toggleCart()">
+      🛒 Cart
+      <span class="cart-badge" id="cart-badge">0</span>
+    </button>
+  </div>
+</nav>
+<!-- CART -->
+<div class="cart-overlay" id="cart-overlay" onclick="toggleCart()"></div>
+<div class="cart-panel" id="cart-panel">
+  <div class="cart-header">
+    <div class="cart-title">Your cart</div>
+    <button class="close-btn" onclick="toggleCart()">✕</button>
+  </div>
+  <div class="cart-items" id="cart-items">
+    <div class="empty"><div class="empty-icon">🛒</div>Cart is empty</div>
+  </div>
+  <div class="cart-footer" id="cart-footer" style="display:none">
+    <div class="cart-total"><span>Total</span><span class="amount" id="cart-total">$0.00</span></div>
+    <button class="checkout-btn" onclick="showToast('Checkout coming soon!')">Checkout →</button>
+  </div>
+</div>
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<!-- ═══════════════════ HOME PAGE ═══════════════════ -->
+<div id="page-home" class="page active">
+  <div class="hero">
+    <div class="hero-text">
+      <div class="eyebrow">Smart shopping experience</div>
+      <h1>Discover products you’ll <em>love</em></h1>
+      <p>A personalized shopping experience tailored to your taste, preferences, and browsing behavior.</p>
+      <div class="hero-actions">
+        <button class="btn-primary" onclick="showPage('for-you', document.querySelector('[onclick*=for-you]'))">
+          Get recommendations →
+        </button>
+        <button class="btn-ghost" onclick="showPage('shop', document.querySelector('[onclick*=shop]'))">Browse catalog</button>
+      </div>
+      <div class="hero-stats">
+        <div>
+          <div class="stat-num">🚚 24h</div>
+          <div class="stat-label">Fast delivery</div>
+        </div>
+
+        <div>
+          <div class="stat-num">🔒 Safe</div>
+          <div class="stat-label">Secure checkout</div>
+        </div>
+
+        <div>
+          <div class="stat-num">💬 24/7</div>
+          <div class="stat-label">Support</div>
+        </div>
+      </div>
+    </div>
+    <div class="hero-visual" id="hero-visual">
+      <div class="eyebrow" style="margin-bottom:12px">Trending picks</div>
+    </div>
+  </div>
+
+  <div class="wrapper" style="padding-bottom:60px">
+    <div class="section-header">
+      <div>
+        <div class="eyebrow">Trending now</div>
+        <div class="section-title">Top rated products</div>
+      </div>
+    </div>
+    <div class="product-grid" id="home-grid">
+      <div class="loader"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════ SHOP PAGE ═══════════════════ -->
+<div id="page-shop" class="page">
+  <div class="wrapper" style="padding: 32px 0 60px">
+    <div class="section-header" style="margin-bottom:20px">
+      <div>
+        <div class="eyebrow">Catalog</div>
+        <div class="section-title">Browse all products</div>
+      </div>
+    </div>
+
+    <div class="search-wrap">
+      <div class="search-inner">
+        <input class="search-input" id="search-q" type="text" placeholder="Search products…"
+               onkeydown="if(event.key==='Enter') doSearch()" />
+        <button class="search-btn" onclick="doSearch()">Search</button>
+      </div>
+      <div class="filters">
+        <select class="filter-select" id="cat-filter" onchange="doSearch()">
+          <option value="">All categories</option>
+          <option>Electronics</option><option>Footwear</option>
+          <option>Books</option><option>Fitness</option>
+          <option>Kitchen</option><option>Clothing</option>
+        </select>
+        <select class="filter-select" id="sort-filter" onchange="doSearch()">
+          <option value="rating">Top rated</option>
+          <option value="price_asc">Price: low → high</option>
+          <option value="price_desc">Price: high → low</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="product-grid" id="shop-grid">
+      <div class="loader"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════ FOR YOU PAGE ═══════════════════ -->
+<div id="page-for-you" class="page">
+  <div class="wrapper" style="padding: 32px 0 60px">
+
+    <div class="section-header" style="margin-bottom:20px">
+      <div>
+        <div class="eyebrow">Just for you</div>
+        <div class="section-title">Recommended products</div>
+      </div>
+    </div>
+
+    <!-- User bar -->
+    <div class="user-bar">
+      <div class="user-avatar" id="user-initial">G</div>
+      <div>
+        <div style="font-size:14px;font-weight:500" id="user-label">Guest visitor</div>
+        <div class="user-id-label" id="user-id-display">—</div>
+      </div>
+      <select class="user-select" id="user-select" onchange="onUserChange()">
+        <option value="">Guest</option>
+        <option value="U001">Tech shopper</option>
+        <option value="U002">Fitness shopper</option>
+        <option value="U003">Book lover</option>
+        <option value="U004">Home essentials</option>
+        <option value="U006">Fashion shopper</option>
+      </select>
+    </div>
+
+    <!-- Preferences -->
+    <div class="prefs-section">
+      <div style="display:flex;justify-content:space-between;align-items:baseline">
+        <div class="eyebrow">Category preferences</div>
+        <button class="btn-ghost" style="font-size:12px;padding:6px 14px" onclick="loadRecs()">Refresh →</button>
+      </div>
+      <div class="pref-grid" id="pref-grid">
+        <button class="pref-toggle" data-cat="Electronics" onclick="togglePref(this)">Electronics</button>
+        <button class="pref-toggle" data-cat="Books" onclick="togglePref(this)">Books</button>
+        <button class="pref-toggle" data-cat="Fitness" onclick="togglePref(this)">Fitness</button>
+        <button class="pref-toggle" data-cat="Kitchen" onclick="togglePref(this)">Kitchen</button>
+        <button class="pref-toggle" data-cat="Clothing" onclick="togglePref(this)">Clothing</button>
+        <button class="pref-toggle" data-cat="Footwear" onclick="togglePref(this)">Footwear</button>
+      </div>
+
+      <div style="margin-top:16px">
+        <div class="eyebrow">Search history</div>
+        <div style="display:flex;gap:8px;margin-top:8px">
+          <input class="search-input" style="flex:1;height:36px" id="hist-input" type="text"
+                 placeholder="Add search query…" onkeydown="if(event.key==='Enter')addHistory()" />
+          <button class="search-btn" style="height:36px;padding:0 16px;font-size:13px" onclick="addHistory()">Add</button>
+        </div>
+        <div class="history-bar" id="history-bar"></div>
+      </div>
+    </div>
+
+    <div class="product-grid" id="rec-grid">
+      <div class="loader"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════ LOGIN / SIGNUP PAGE ═══════════════════ -->
+<div id="page-how" class="page">
+  <div class="auth-wrapper">
+
+    <div class="auth-box">
+
+      <div class="auth-title">Welcome back 👋</div>
+      <div class="auth-subtitle">Login or create your account</div>
+
+      <!-- Tabs -->
+      <div class="auth-tabs">
+        <button class="auth-tab active" onclick="switchAuth('login')">Login</button>
+        <button class="auth-tab" onclick="switchAuth('signup')">Sign Up</button>
+      </div>
+
+      <!-- LOGIN -->
+      <div id="login-form" class="auth-form active">
+        <input type="text" placeholder="Email or Username" />
+        <input type="password" placeholder="Password" />
+        <button class="auth-btn">Login</button>
+      </div>
+
+      <!-- SIGNUP -->
+      <div id="signup-form" class="auth-form">
+        <input type="text" placeholder="Full Name" />
+        <input type="text" placeholder="Email" />
+        <input type="password" placeholder="Password" />
+        <button class="auth-btn">Create Account</button>
+      </div>
+
+    </div>
+  </div>
+</div>
+<!--Just a disclaimer-->
+<div class="demo-ribbon">
+  <div class="demo-track">
+
+    ✦ RecoAI is a demonstration project built to showcase AI-powered recommendation systems •
+    Product listings, users, interactions, ratings, and behavioral synthetic data •
+    Built for educational and portfolio purposes •
+    Recommendation logic includes personalization, preference matching, and behavioral simulation •
+
+  </div>
+</div>
+
+<script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>
